@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>標楷體大字顯示器</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 標楷體字型設定，涵蓋各大作業系統的標楷體字型名稱 */
+        .font-kai {
+            font-family: "BiauKai", "DFKai-SB", "標楷體", "Kaiti SC", "KaiTi", "STKaiti", serif;
+        }
+
+        /* 隱藏滾動條但保持可滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 全螢幕展示時的背景過渡動畫 */
+        .fullscreen-container {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white shadow-sm border-b border-slate-200 py-4 px-6 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-600 text-white p-2 rounded-lg font-kai text-xl font-bold w-10 h-10 flex items-center justify-center">
+                    楷
+                </div>
+                <h1 class="text-xl font-bold text-slate-800">繁體中文標楷體大字顯示器</h1>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <button id="resetBtn" class="px-3 py-1.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md transition border border-slate-300 flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i> 重設
+                </button>
+                <button id="fullscreenBtn" class="px-3 py-1.5 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition shadow-sm flex items-center gap-1">
+                    <i class="fa-solid fa-expand"></i> 全螢幕大字展示
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左側：輸入與控制面板 -->
+        <section class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-5 h-fit">
+            <h2 class="text-lg font-bold text-slate-700 border-b border-slate-100 pb-3 flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-amber-600"></i> 文字與顯示設定
+            </h2>
+
+            <!-- 文字輸入區 -->
+            <div class="flex flex-col gap-2">
+                <label for="textInput" class="text-sm font-semibold text-slate-600">請輸入文字：</label>
+                <textarea id="textInput" rows="5" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition font-kai text-lg resize-y" placeholder="請在此輸入繁體中文...">樂合國小五年忠班</textarea>
+            </div>
+
+            <!-- 字體大小調整滑桿 -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="fontSizeRange" class="text-sm font-semibold text-slate-600">字型大小：</label>
+                    <span id="fontSizeDisplay" class="text-sm font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">120 px</span>
+                </div>
+                <input type="range" id="fontSizeRange" min="16" max="300" value="120" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600">
+                <div class="flex justify-between text-xs text-slate-400 font-mono">
+                    <span>16px</span>
+                    <span>150px</span>
+                    <span>300px</span>
+                </div>
+            </div>
+
+            <!-- 文字對齊方式 -->
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-600">對齊方式：</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-align="left" class="align-btn py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition"><i class="fa-solid fa-align-left"></i> 靠左</button>
+                    <button data-align="center" class="align-btn py-2 border border-slate-200 rounded-lg text-amber-700 bg-amber-50 border-amber-500 font-bold transition"><i class="fa-solid fa-align-center"></i> 置中</button>
+                    <button data-align="right" class="align-btn py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition"><i class="fa-solid fa-align-right"></i> 靠右</button>
+                </div>
+            </div>
+
+            <!-- 顏色樣式選擇 -->
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-600">色彩風格：</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button data-theme="classic" class="theme-btn p-2 rounded-lg border border-amber-500 ring-1 ring-amber-500 flex items-center gap-2 hover:bg-slate-50 transition">
+                        <span class="w-4 h-4 rounded-full bg-slate-900 border border-slate-300"></span>
+                        <span class="text-sm">經典黑字</span>
+                    </button>
+                    <button data-theme="red" class="theme-btn p-2 rounded-lg border border-slate-200 flex items-center gap-2 hover:bg-slate-50 transition">
+                        <span class="w-4 h-4 rounded-full bg-red-700"></span>
+                        <span class="text-sm">朱紅墨跡</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 行高設定 -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="lineHeightRange" class="text-sm font-semibold text-slate-600">行距 (行高)：</label>
+                    <span id="lineHeightDisplay" class="text-sm font-bold text-slate-600">1.3</span>
+                </div>
+                <input type="range" id="lineHeightRange" min="1.0" max="2.5" step="0.1" value="1.3" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600">
+            </div>
+
+        </section>
+
+        <!-- 右側：大字預覽區域 -->
+        <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden min-h-[450px] lg:min-h-[650px]">
+            <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex justify-between items-center">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-eye text-amber-600"></i> 即時預覽區域
+                </span>
+                <span class="text-xs text-slate-400 font-kai">標準標楷體呈現</span>
+            </div>
+            
+            <div id="previewContainer" class="flex-1 p-6 md:p-10 overflow-auto flex items-center justify-center bg-stone-50 transition-colors duration-200">
+                <div id="textDisplay" class="font-kai transition-all duration-150 break-words max-w-full text-center text-slate-900" style="font-size: 120px; line-height: 1.3;">
+                    樂合國小五年忠班
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 全螢幕展示 Modal -->
+    <div id="fullscreenModal" class="fixed inset-0 bg-stone-100 z-50 hidden flex-col justify-between p-6 overflow-hidden">
+        <!-- 頂部浮動控制按鈕 -->
+        <div class="flex justify-between items-center w-full max-w-7xl mx-auto opacity-30 hover:opacity-100 transition-opacity duration-300">
+            <div class="text-sm font-kai text-slate-500">提示：按下 Esc 鍵亦可退出全螢幕</div>
+            <button id="exitFullscreenBtn" class="bg-slate-800 text-white px-4 py-2 rounded-lg shadow hover:bg-slate-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-compress"></i> 退出全螢幕
+            </button>
+        </div>
+
+        <!-- 全螢幕文字顯示區域 -->
+        <div class="flex-1 flex items-center justify-center p-4 overflow-auto">
+            <div id="fullscreenTextDisplay" class="font-kai break-words text-center w-full" style="font-size: 120px; line-height: 1.3;">
+            </div>
+        </div>
+
+        <!-- 底部浮動縮放控制棒 -->
+        <div class="w-full max-w-md mx-auto bg-slate-800/80 backdrop-blur text-white px-6 py-3 rounded-full shadow-lg opacity-30 hover:opacity-100 transition-opacity duration-300 flex items-center gap-4">
+            <i class="fa-solid fa-font text-xs"></i>
+            <input type="range" id="fsFontSizeRange" min="20" max="400" value="120" class="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-amber-500">
+            <i class="fa-solid fa-font text-xl"></i>
+            <span id="fsFontSizeDisplay" class="text-xs font-mono w-12 text-right">120px</span>
+        </div>
+    </div>
+
+    <!-- 頁腳 -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-400">
+        繁體中文標楷體大字顯示器 &copy; 2026 - 支援各主流作業系統之標楷體字型
+    </footer>
+
+    <!-- JavaScript 邏輯處理 -->
+    <script>
+        // 取得 DOM 元素
+        const textInput = document.getElementById('textInput');
+        const textDisplay = document.getElementById('textDisplay');
+        const previewContainer = document.getElementById('previewContainer');
+        
+        const fontSizeRange = document.getElementById('fontSizeRange');
+        const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+        
+        const lineHeightRange = document.getElementById('lineHeightRange');
+        const lineHeightDisplay = document.getElementById('lineHeightDisplay');
+        
+        const alignBtns = document.querySelectorAll('.align-btn');
+        const themeBtns = document.querySelectorAll('.theme-btn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 全螢幕 DOM 元素
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fullscreenModal = document.getElementById('fullscreenModal');
+        const exitFullscreenBtn = document.getElementById('exitFullscreenBtn');
+        const fullscreenTextDisplay = document.getElementById('fullscreenTextDisplay');
+        const fsFontSizeRange = document.getElementById('fsFontSizeRange');
+        const fsFontSizeDisplay = document.getElementById('fsFontSizeDisplay');
+
+        // 主題色彩設定字典
+        const themes = {
+            classic: {
+                bg: 'bg-stone-50',
+                text: 'text-slate-900',
+                fsBg: 'bg-stone-50',
+                fsText: 'text-slate-900'
+            },
+            red: {
+                bg: 'bg-amber-50/50',
+                text: 'text-red-800',
+                fsBg: 'bg-amber-50',
+                fsText: 'text-red-800'
+            }
+        };
+
+        let currentTheme = 'classic';
+
+        // 更新顯示文字
+        function updateText() {
+            const val = textInput.value || '請輸入文字';
+            textDisplay.textContent = val;
+            fullscreenTextDisplay.textContent = val;
+        }
+
+        // 更新字體大小
+        function updateFontSize(size) {
+            fontSizeRange.value = size;
+            fsFontSizeRange.value = size;
+            fontSizeDisplay.textContent = `${size} px`;
+            fsFontSizeDisplay.textContent = `${size}px`;
+            
+            textDisplay.style.fontSize = `${size}px`;
+            fullscreenTextDisplay.style.fontSize = `${size}px`;
+        }
+
+        // 更新行高
+        function updateLineHeight(val) {
+            lineHeightDisplay.textContent = val;
+            textDisplay.style.lineHeight = val;
+            fullscreenTextDisplay.style.lineHeight = val;
+        }
+
+        // 事件監聽：文字輸入
+        textInput.addEventListener('input', updateText);
+
+        // 事件監聽：字體大小控制棒
+        fontSizeRange.addEventListener('input', (e) => {
+            updateFontSize(e.target.value);
+        });
+
+        fsFontSizeRange.addEventListener('input', (e) => {
+            updateFontSize(e.target.value);
+        });
+
+        // 事件監聽：行距控制棒
+        lineHeightRange.addEventListener('input', (e) => {
+            updateLineHeight(e.target.value);
+        });
+
+        // 對齊按鈕事件
+        alignBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                alignBtns.forEach(b => {
+                    b.classList.remove('bg-amber-50', 'border-amber-500', 'text-amber-700', 'font-bold');
+                });
+                btn.classList.add('bg-amber-50', 'border-amber-500', 'text-amber-700', 'font-bold');
+                
+                const align = btn.getAttribute('data-align');
+                textDisplay.style.textAlign = align;
+                fullscreenTextDisplay.style.textAlign = align;
+            });
+        });
+
+        // 主題色彩切換
+        themeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                themeBtns.forEach(b => {
+                    b.classList.remove('border-amber-500', 'ring-1', 'ring-amber-500');
+                });
+                btn.classList.add('border-amber-500', 'ring-1', 'ring-amber-500');
+
+                const themeKey = btn.getAttribute('data-theme');
+                currentTheme = themeKey;
+                const theme = themes[themeKey];
+
+                // 清除舊主題類別
+                previewContainer.className = `flex-1 p-6 md:p-10 overflow-auto flex items-center justify-center transition-colors duration-200 ${theme.bg}`;
+                textDisplay.className = `font-kai transition-all duration-150 break-words max-w-full ${theme.text}`;
+
+                fullscreenModal.className = `fixed inset-0 z-50 hidden flex-col justify-between p-6 overflow-hidden ${theme.fsBg}`;
+                fullscreenTextDisplay.className = `font-kai break-words text-center w-full ${theme.fsText}`;
+            });
+        });
+
+        // 重設按鈕
+        resetBtn.addEventListener('click', () => {
+            textInput.value = '樂合國小五年忠班';
+            fontSizeRange.value = 120;
+            lineHeightRange.value = 1.3;
+            
+            updateText();
+            updateFontSize(120);
+            updateLineHeight(1.3);
+
+            // 觸發置中對齊 click
+            document.querySelector('[data-align="center"]').click();
+            // 觸發經典主題 click
+            document.querySelector('[data-theme="classic"]').click();
+        });
+
+        // 全螢幕開啟
+        fullscreenBtn.addEventListener('click', () => {
+            fullscreenModal.classList.remove('hidden');
+            fullscreenModal.classList.add('flex');
+            // 進入瀏覽器全螢幕模式 (若支援)
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        });
+
+        // 全螢幕關閉
+        function exitFullscreen() {
+            fullscreenModal.classList.add('hidden');
+            fullscreenModal.classList.remove('flex');
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        exitFullscreenBtn.addEventListener('click', exitFullscreen);
+
+        // 鍵盤 Esc 監聽
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !fullscreenModal.classList.contains('hidden')) {
+                exitFullscreen();
+            }
+        });
+
+        // 初始化
+        updateText();
+        updateFontSize(120);
+        updateLineHeight(1.3);
+    </script>
+</body>
+</html>
