@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>趣味隨機選號器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .rolling {
+            animation: roll 0.1s infinite;
+        }
+
+        @keyframes roll {
+            0% { transform: translateY(0); opacity: 1; }
+            50% { transform: translateY(-10px); opacity: 0.5; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .history-item {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .exclude-btn.active {
+            background-color: #ef4444;
+            color: white;
+            border-color: #ef4444;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8 text-white">
+            <h1 class="text-4xl font-bold mb-2">🎲 選號器</h1>
+            <p class="opacity-80">預設 1-5 號，帶有合成音效的趣味體驗！</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- 設定區 -->
+            <div class="glass p-6 rounded-3xl shadow-xl">
+                <h2 class="text-xl font-bold mb-4 text-indigo-700">參數設定</h2>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">最小號碼</label>
+                            <input type="number" id="minInput" value="1" class="w-full mt-1 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">最大號碼</label>
+                            <input type="number" id="maxInput" value="5" class="w-full mt-1 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">排除號碼 (點擊切換)：</label>
+                        <div id="excludeButtonContainer" class="flex flex-wrap gap-2">
+                            <!-- 按鈕動態生成 -->
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="noRepeat" checked class="w-4 h-4 text-indigo-600 rounded">
+                        <label for="noRepeat" class="text-sm text-gray-700">不重複抽取</label>
+                    </div>
+                    
+                    <button id="resetBtn" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-lg transition shadow-md border-b-4 border-red-700 active:border-b-0 active:translate-y-1">
+                        重新抽號
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主顯示區 -->
+            <div class="md:col-span-2 glass p-8 rounded-3xl shadow-xl text-center flex flex-col items-center justify-center">
+                <div id="displayContainer" class="mb-4 w-full">
+                    <div id="numberDisplay" class="text-[12rem] leading-none font-black text-indigo-600 h-64 flex items-center justify-center drop-shadow-lg select-none">
+                        ?
+                    </div>
+                </div>
+                
+                <button id="drawBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white text-2xl font-bold py-5 px-16 rounded-full shadow-2xl transform active:scale-95 transition-all mb-4">
+                    開始抽號
+                </button>
+                
+                <p id="statusMsg" class="text-gray-500 text-sm italic h-6"></p>
+            </div>
+
+            <!-- 歷史紀錄區 -->
+            <div class="md:col-span-3 glass p-6 rounded-3xl shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-indigo-700">中獎歷史</h2>
+                    <span id="historyCount" class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-sm font-bold">已抽: 0 次</span>
+                </div>
+                <div id="historyList" class="flex flex-wrap gap-3 min-h-[60px] items-center">
+                    <p id="emptyMsg" class="text-gray-400">尚無紀錄</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂確認視窗 (Modal) -->
+    <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden transition-opacity duration-200">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full mx-4 transform transition-all scale-100">
+            <h3 class="text-xl font-bold text-gray-800 mb-2">確認重新抽號？</h3>
+            <p class="text-gray-600 mb-6">這將會清除目前的抽獎歷史與排除設定，一切重新開始。</p>
+            <div class="flex space-x-4">
+                <button id="cancelReset" class="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 font-bold transition">取消</button>
+                <button id="confirmResetAction" class="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl hover:bg-red-600 font-bold shadow-lg transition">確定重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const minInput = document.getElementById('minInput');
+        const maxInput = document.getElementById('maxInput');
+        const excludeButtonContainer = document.getElementById('excludeButtonContainer');
+        const noRepeat = document.getElementById('noRepeat');
+        const drawBtn = document.getElementById('drawBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const numberDisplay = document.getElementById('numberDisplay');
+        const historyList = document.getElementById('historyList');
+        const historyCount = document.getElementById('historyCount');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const statusMsg = document.getElementById('statusMsg');
+        
+        const confirmModal = document.getElementById('confirmModal');
+        const cancelResetBtn = document.getElementById('cancelReset');
+        const confirmResetActionBtn = document.getElementById('confirmResetAction');
+
+        let drawHistory = [];
+        let excludedNumbers = new Set();
+        let isRolling = false;
+
+        // --- 音效處理引擎 ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'tick') {
+                // 短促的滴答聲
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.05);
+            } else if (type === 'win') {
+                // 叮咚聲 (兩段式)
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1); // C6
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        function generateExcludeButtons() {
+            excludeButtonContainer.innerHTML = '';
+            const min = parseInt(minInput.value) || 1;
+            const max = parseInt(maxInput.value) || 5;
+            
+            for (let i = min; i <= max; i++) {
+                const btn = document.createElement('button');
+                btn.innerText = i;
+                btn.className = `exclude-btn w-10 h-10 border rounded-lg font-medium transition-colors hover:bg-gray-100 ${excludedNumbers.has(i) ? 'active' : ''}`;
+                btn.onclick = () => {
+                    if (excludedNumbers.has(i)) excludedNumbers.delete(i);
+                    else excludedNumbers.add(i);
+                    btn.classList.toggle('active');
+                };
+                excludeButtonContainer.appendChild(btn);
+            }
+        }
+
+        function updateHistoryUI() {
+            const existingItems = historyList.querySelectorAll('.history-item');
+            existingItems.forEach(el => el.remove());
+
+            if (drawHistory.length === 0) {
+                emptyMsg.style.display = 'block';
+                historyCount.innerText = `已抽: 0 次`;
+                return;
+            }
+
+            emptyMsg.style.display = 'none';
+            [...drawHistory].reverse().forEach((num, index) => {
+                const badge = document.createElement('div');
+                badge.className = `history-item w-12 h-12 flex items-center justify-center rounded-full font-bold text-lg ${index === 0 ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-100 text-gray-700'}`;
+                badge.innerText = num;
+                historyList.appendChild(badge);
+            });
+
+            historyCount.innerText = `已抽: ${drawHistory.length} 次`;
+        }
+
+        function draw() {
+            if (isRolling) return;
+            // 啟用音訊上下文 (現代瀏覽器安全性要求使用者點擊後才能啟動聲音)
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const min = parseInt(minInput.value);
+            const max = parseInt(maxInput.value);
+            
+            const available = [];
+            for (let i = min; i <= max; i++) {
+                if (!excludedNumbers.has(i) && (!noRepeat.checked || !drawHistory.includes(i))) {
+                    available.push(i);
+                }
+            }
+
+            if (available.length === 0) {
+                showMessage("沒有可選號碼了！");
+                return;
+            }
+
+            isRolling = true;
+            numberDisplay.classList.add('rolling');
+            drawBtn.disabled = true;
+
+            let count = 0;
+            const timer = setInterval(() => {
+                numberDisplay.innerText = Math.floor(Math.random() * (max - min + 1)) + min;
+                playSound('tick'); // 播放滾動滴答聲
+                if (++count > 20) {
+                    clearInterval(timer);
+                    const res = available[Math.floor(Math.random() * available.length)];
+                    numberDisplay.classList.remove('rolling');
+                    numberDisplay.innerText = res;
+                    drawHistory.push(res);
+                    updateHistoryUI();
+                    playSound('win'); // 播放中獎聲
+                    isRolling = false;
+                    drawBtn.disabled = false;
+                }
+            }, 50);
+        }
+
+        resetBtn.onclick = () => {
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        };
+
+        function closeModal() {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        }
+
+        cancelResetBtn.onclick = closeModal;
+
+        confirmResetActionBtn.onclick = () => {
+            drawHistory = []; 
+            excludedNumbers.clear();
+            numberDisplay.innerText = "?";
+            statusMsg.innerText = "✨ 已準備好重新抽號";
+            generateExcludeButtons();
+            updateHistoryUI();
+            closeModal();
+            setTimeout(() => { statusMsg.innerText = ""; }, 2000);
+        };
+
+        confirmModal.onclick = (e) => {
+            if (e.target === confirmModal) closeModal();
+        };
+
+        function showMessage(msg) {
+            statusMsg.innerText = "⚠️ " + msg;
+            setTimeout(() => { statusMsg.innerText = ""; }, 3000);
+        }
+
+        minInput.onchange = generateExcludeButtons;
+        maxInput.onchange = generateExcludeButtons;
+        drawBtn.onclick = draw;
+
+        generateExcludeButtons();
+    </script>
+</body>
+</html>

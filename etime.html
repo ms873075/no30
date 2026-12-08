@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考試時間告示表</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+        }
+
+        .digital-clock {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        /* 進行中的科目高亮外框 */
+        .status-active {
+            background-color: #fef9c3 !important;
+            box-shadow: inset 0 0 20px rgba(234, 179, 8, 0.3);
+            position: relative;
+            z-index: 10;
+            outline: 4px solid #eab308;
+        }
+
+        /* 已結束的科目淡化處理 */
+        .status-passed {
+            opacity: 0.4;
+            background-color: #f1f5f9 !important;
+        }
+
+        input::placeholder {
+            color: #94a3b8;
+            font-weight: normal;
+        }
+
+        input:focus {
+            outline: none;
+        }
+
+        /* 人數輸入框 */
+        .attendance-input {
+            background: transparent;
+            border-bottom: 2px solid #eab308;
+            width: 70px;
+            text-align: center;
+            color: #eab308;
+            font-weight: bold;
+        }
+
+        /* 表格欄位固定比例，徹底防抖動 */
+        .col-status { width: 15%; flex-shrink: 0; }
+        .col-subject { width: 42.5%; flex-shrink: 0; }
+        .col-time { width: 42.5%; flex-shrink: 0; }
+
+        /* 全域平滑過渡動畫 */
+        .layout-transition {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-2 md:p-6 flex flex-col items-center justify-start">
+
+    <div class="w-full max-w-6xl">
+        
+        <!-- 上方：時間與人數資訊區 -->
+        <div class="bg-slate-800 rounded-t-2xl px-8 py-6 flex flex-wrap items-center justify-between border-b border-slate-700 shadow-xl overflow-hidden">
+            <div class="flex flex-wrap items-center gap-y-6 gap-x-12 w-full">
+                <!-- 時鐘顯示區塊 -->
+                <div class="flex-1 min-w-[350px]">
+                    <h1 class="text-sky-400 text-sm font-bold tracking-widest uppercase mb-1">現在時間 CURRENT TIME</h1>
+                    <div id="clock" class="digital-clock text-7xl md:text-8xl font-bold text-white leading-none">
+                        00:00:00
+                    </div>
+                </div>
+
+                <!-- 日期與人數顯示區塊 -->
+                <div class="border-l border-slate-600 pl-10 flex flex-col justify-center min-w-[280px]">
+                    <div id="date-display" class="text-slate-400 text-lg font-medium mb-2 whitespace-nowrap">
+                        ---- 年 -- 月 -- 日 星期 -
+                    </div>
+                    <!-- 應到/實到人數（兩行黃色粗體） -->
+                    <div class="flex flex-col gap-2 text-2xl font-bold text-yellow-500">
+                        <div class="flex items-center">
+                            <span class="inline-block w-24">應到：</span>
+                            <input type="text" placeholder="--" class="attendance-input">
+                            <span class="ml-2">人</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="inline-block w-24">實到：</span>
+                            <input type="text" placeholder="--" class="attendance-input">
+                            <span class="ml-2">人</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側裝飾性文字 -->
+                <div class="hidden xl:block ml-auto text-right">
+                    <span class="text-slate-500 text-sm tracking-widest uppercase block">Examination</span>
+                    <span class="text-slate-500 text-sm tracking-widest uppercase block">Schedule</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 下方：考試科目填寫區 -->
+        <div id="schedule-container" class="bg-white rounded-b-2xl shadow-xl overflow-hidden">
+            <!-- 表頭 -->
+            <div class="flex bg-slate-100 px-4 py-3 text-center border-b border-slate-300">
+                <div class="col-status text-sm font-bold text-slate-500">狀態</div>
+                <div class="col-subject text-sm font-bold text-slate-700 border-x border-slate-200">考試科目 Subject</div>
+                <div class="col-time text-sm font-bold text-slate-700">考試時間 Period</div>
+            </div>
+
+            <!-- 科目 1 -->
+            <div class="flex items-stretch border-b border-slate-100 exam-row layout-transition h-20">
+                <div class="col-status flex items-center justify-center font-bold status-label text-slate-400 text-sm layout-transition">待開始</div>
+                <input type="text" placeholder="科目名稱" value="國文"
+                       class="col-subject py-2 px-4 font-bold text-slate-800 text-center border-r border-slate-100 bg-transparent layout-transition">
+                <input type="text" placeholder="00:00 ~ 00:00" value="08:10 ~ 09:10"
+                       class="col-time py-2 px-4 font-bold text-sky-600 text-center bg-transparent time-range layout-transition">
+            </div>
+
+            <!-- 科目 2 -->
+            <div class="flex items-stretch border-b border-slate-100 exam-row layout-transition h-20">
+                <div class="col-status flex items-center justify-center font-bold status-label text-slate-400 text-sm layout-transition">待開始</div>
+                <input type="text" placeholder="科目名稱" value="數學"
+                       class="col-subject py-2 px-4 font-bold text-slate-800 text-center border-r border-slate-100 bg-transparent layout-transition">
+                <input type="text" placeholder="00:00 ~ 00:00" value="09:30 ~ 10:40"
+                       class="col-time py-2 px-4 font-bold text-sky-600 text-center bg-transparent time-range layout-transition">
+            </div>
+
+            <!-- 科目 3 -->
+            <div class="flex items-stretch exam-row layout-transition h-20">
+                <div class="col-status flex items-center justify-center font-bold status-label text-slate-400 text-sm layout-transition">待開始</div>
+                <input type="text" placeholder="科目名稱" value="英文"
+                       class="col-subject py-2 px-4 font-bold text-slate-800 text-center border-r border-slate-100 bg-transparent layout-transition">
+                <input type="text" placeholder="00:00 ~ 00:00" value="11:00 ~ 12:00"
+                       class="col-time py-2 px-4 font-bold text-sky-600 text-center bg-transparent time-range layout-transition">
+            </div>
+        </div>
+
+        <!-- 底部提示與操作列 -->
+        <div class="mt-4 flex justify-between items-center no-print px-4">
+            <p class="text-slate-500 text-xs">💡 提示：點擊任何欄位均可編輯。系統每秒會自動判斷目前時間並高亮進行中的科目。</p>
+            <button onclick="window.print()" class="px-4 py-1 text-xs bg-slate-700 hover:bg-slate-600 text-slate-300 rounded transition-all shadow">
+                列印告示表
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function updateDisplay() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            
+            // 更新大時鐘
+            document.getElementById('clock').innerText = `${h}:${m}:${s}`;
+            
+            // 更新日期與星期
+            const y = now.getFullYear();
+            const mo = now.getMonth() + 1;
+            const d = now.getDate();
+            const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            document.getElementById('date-display').innerText = `${y} 年 ${mo} 月 ${d} 日 ${days[now.getDay()]}`;
+
+            // 比對並切換科目狀態
+            document.querySelectorAll('.exam-row').forEach(row => {
+                const timeInput = row.querySelector('.time-range').value;
+                const statusLabel = row.querySelector('.status-label');
+                const subjectInput = row.querySelector('.col-subject');
+                const timeRangeInput = row.querySelector('.time-range');
+                
+                const match = timeInput.match(/(\d{1,2}):(\d{1,2})\s*~\s*(\d{1,2}):(\d{1,2})/);
+                
+                if (match) {
+                    const startH = parseInt(match[1]);
+                    const startM = parseInt(match[2]);
+                    const endH = parseInt(match[3]);
+                    const endM = parseInt(match[4]);
+                    
+                    const startDate = new Date(now).setHours(startH, startM, 0, 0);
+                    const endDate = new Date(now).setHours(endH, endM, 0, 0);
+                    const nowTime = now.getTime();
+
+                    if (nowTime >= startDate && nowTime <= endDate) {
+                        // 【進行中】：放大行高至 h-32、背景變黃發光、字體放大至 5xl
+                        row.classList.add('status-active', 'h-32');
+                        row.classList.remove('status-passed', 'h-20');
+                        
+                        statusLabel.innerText = '🔴 進行中';
+                        statusLabel.classList.add('text-red-600', 'text-xl');
+                        statusLabel.classList.remove('text-slate-400', 'text-slate-500', 'text-sm');
+                        
+                        subjectInput.classList.remove('text-lg', 'md:text-xl', 'text-slate-800', 'text-slate-400');
+                        subjectInput.classList.add('text-3xl', 'md:text-5xl', 'text-black');
+                        
+                        timeRangeInput.classList.remove('text-lg', 'md:text-xl', 'text-sky-600', 'text-slate-400');
+                        timeRangeInput.classList.add('text-3xl', 'md:text-5xl', 'text-blue-800');
+                    } else if (nowTime > endDate) {
+                        // 【已結束】：保持緊湊 h-20，字體淡化縮小
+                        row.classList.add('status-passed', 'h-20');
+                        row.classList.remove('status-active', 'h-32');
+                        
+                        statusLabel.innerText = '已結束';
+                        statusLabel.classList.add('text-slate-400', 'text-sm');
+                        statusLabel.classList.remove('text-red-600', 'text-xl');
+
+                        subjectInput.classList.add('text-base', 'md:text-lg', 'text-slate-400');
+                        subjectInput.classList.remove('text-3xl', 'md:text-5xl', 'text-black', 'text-slate-800');
+                        
+                        timeRangeInput.classList.add('text-base', 'md:text-lg', 'text-slate-400');
+                        timeRangeInput.classList.remove('text-3xl', 'md:text-5xl', 'text-blue-800', 'text-sky-600');
+                    } else {
+                        // 【待開始】：保持緊湊 h-20，正常大小字體
+                        row.classList.remove('status-active', 'status-passed', 'h-32');
+                        row.classList.add('h-20');
+                        
+                        statusLabel.innerText = '待開始';
+                        statusLabel.classList.add('text-slate-500', 'text-sm');
+                        statusLabel.classList.remove('text-red-600', 'text-xl');
+
+                        subjectInput.classList.add('text-lg', 'md:text-xl', 'text-slate-800');
+                        subjectInput.classList.remove('text-3xl', 'md:text-5xl', 'text-black', 'text-slate-400');
+                        
+                        timeRangeInput.classList.add('text-lg', 'md:text-xl', 'text-sky-600');
+                        timeRangeInput.classList.remove('text-3xl', 'md:text-5xl', 'text-blue-800', 'text-slate-400');
+                    }
+                }
+            });
+        }
+
+        // 每秒定時更新
+        setInterval(updateDisplay, 1000);
+        updateDisplay();
+    </script>
+</body>
+</html>
