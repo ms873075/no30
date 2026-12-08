@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的網頁導覽首頁</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+      background-color: #f4f6f9;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 480px;
+      padding: 40px 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 32px;
+      color: #0f172a;
+      letter-spacing: 1px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .link-btn {
+      display: block;
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: #2563eb;
+      text-decoration: none;
+      border-radius: 10px;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .link-btn:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-2px);
+    }
+
+    .link-btn:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 修改這裡的網頁名稱 -->
+    <h1>我的工具導覽首頁</h1>
+
+    <div class="btn-group">
+      <!-- 修改 href="網址" 與按鈕顯示文字 -->
+      <a href="https://example.com" target="_blank" class="link-btn">連結按鈕一</a>
+      <a href="https://example.com" target="_blank" class="link-btn">連結按鈕二</a>
+      <a href="https://example.com" target="_blank" class="link-btn">連結按鈕三</a>
+      <a href="https://example.com" target="_blank" class="link-btn">連結按鈕四</a>
+    </div>
+  </div>
+
+</body>
+</html>
