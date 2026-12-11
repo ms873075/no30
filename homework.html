@@ -204,7 +204,7 @@
               {{ sortedHomeworks.length }} 項
             </span>
           </div>
-
+          
           <!-- 排序選單與快捷按鈕 -->
           <div class="flex items-center gap-2">
             <span class="text-xs text-slate-500 font-medium shrink-0">排序:</span>
@@ -232,34 +232,6 @@
             <p class="text-slate-600 font-medium text-sm">今日尚無新增作業項目</p>
             <p class="text-slate-400 text-xs mt-1">您可以從左側表單輸入作業內容</p>
           </div>
-
-          <!-- 作業卡片列表（全都包在同一個白色框框內，以細線分隔） -->
-          <transition-group name="fade">
-            <div v-for="(item, index) in sortedHomeworks" 
-                 :key="item.id"
-                 class="p-3.5 hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-3 group">
-              
-              <!-- 左側區塊：序號 -->
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center border border-indigo-100 shrink-0">
-                  {{ index + 1 }}
-                </span>
-              </div>
-
-              <!-- 中間區塊：作業名稱與頁數（絕對單行，不換行） -->
-              <div class="flex-grow min-w-0 flex flex-row items-center gap-2 overflow-hidden">
-                <p class="text-slate-800 font-medium text-sm sm:text-base truncate" :title="item.title">
-                  {{ item.title }}
-                </p>
-
-                <!-- 頁數標籤 -->
-                <span v-if="item.hasPage" 
-                      class="bg-amber-50 text-amber-700 border border-amber-200/80 px-2 py-0.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 w-fit shrink-0">
-                  <i class="fa-solid fa-book-open text-[10px]"></i>
-                  <span>{{ formatPageText(item) }}</span>
-                </span>
-              </div>
-
               <!-- 右側區塊：操作按鈕 -->
               <div class="shrink-0 flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition">
                 <button @click="openEditModal(item)" 
