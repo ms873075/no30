@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電子聯絡簿 (Digital Contact Book)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts (Noto Sans TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f3f4f6;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .fade-enter-active, .fade-leave-active {
+      transition: all 0.25s ease;
+    }
+    .fade-enter-from, .fade-leave-to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen pb-12">
+
+  <div id="app" class="max-w-4xl mx-auto px-4 py-6">
+
+    <!-- 頁頭與日期切換區 -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 mb-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="bg-indigo-100 text-indigo-700 p-2 rounded-lg text-lg flex items-center justify-center">
+              <i class="fa-solid fa-book-open"></i>
+            </span>
+            <h1 class="text-2xl font-bold text-slate-800">五忠聯絡簿</h1>
+          </div>
+        </div>
+
+        <!-- 日期選擇器與切換 -->
+        <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 w-full sm:w-auto justify-between sm:justify-start">
+          <button @click="changeDate(-1)" class="p-2 hover:bg-white rounded-lg text-slate-600 transition shadow-sm hover:text-indigo-600" title="前一天">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          
+          <div class="flex items-center gap-2 px-2">
+            <i class="fa-regular fa-calendar text-indigo-600"></i>
+            <input type="date" v-model="selectedDate" class="bg-transparent font-semibold text-slate-700 outline-none cursor-pointer">
+            <span class="text-xs bg-indigo-50 text-indigo-700 font-medium px-2 py-0.5 rounded-full border border-indigo-100">
+              {{ dayOfWeekStr }}
+            </span>
+          </div>
+
+          <button @click="changeDate(1)" class="p-2 hover:bg-white rounded-lg text-slate-600 transition shadow-sm hover:text-indigo-600" title="後一天">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+          
+          <button @click="setToToday" class="ml-1 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-2.5 py-1.5 rounded-lg transition" title="返回今天">
+            今天
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- 左側：新增作業表單 (5欄寬) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 h-fit">
+        <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-circle-plus text-indigo-600"></i>
+          新增作業項目
+        </h2>
+
+        <form @submit.prevent="addHomework" class="space-y-4">
+          <!-- 作業標題與可自訂快捷標籤 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">作業名稱</label>
+            <input type="text" 
+                   v-model="form.title" 
+                   placeholder="例如：國語習作、數學習作第 2 單元" 
+                   required
+                   class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition">
+            
+            <!-- 快捷片語管理區 -->
+            <div class="mt-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-semibold text-slate-500">常用快選詞彙：</span>
+                <button type="button" @click="showAddPresetInput = !showAddPresetInput" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium transition flex items-center gap-1">
+                  <i :class="['fa-solid', showAddPresetInput ? 'fa-minus' : 'fa-plus']"></i>
+                  <span>{{ showAddPresetInput ? '隱藏輸入' : '新增自訂詞彙' }}</span>
+                </button>
+              </div>
+
+              <!-- 新增快選詞彙輸入列 -->
+              <div v-if="showAddPresetInput" class="flex items-center gap-1.5 mb-2 transition-all">
+                <input type="text" 
+                       v-model="newPresetText" 
+                       @keyup.enter.prevent="addCustomPreset"
+                       placeholder="輸入自訂快選詞彙" 
+                       class="flex-1 px-2.5 py-1 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <button type="button" 
+                        @click="addCustomPreset"
+                        class="px-2.5 py-1 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">
+                  新增
+                </button>
+              </div>
+
+              <!-- 快選標籤清單 -->
+              <div class="flex flex-wrap gap-1.5">
+                <div v-for="preset in titlePresets" 
+                     :key="preset"
+                     class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-md text-xs group overflow-hidden">
+                  <button type="button" 
+                          @click="appendPreset(preset)"
+                          class="px-2 py-1 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">
+                    + {{ preset }}
+                  </button>
+                  <button type="button" 
+                          @click="removePreset(preset)"
+                          class="pr-1.5 text-slate-400 hover:text-rose-500 transition"
+                          title="刪除此快選標籤">
+                    <i class="fa-solid fa-xmark text-[11px]"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 頁數設定 -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-bookmark text-indigo-500"></i>
+                是否有指定頁數？
+              </span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" v-model="form.hasPage" class="sr-only peer">
+                <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+
+            <!-- 頁數輸入方塊 -->
+            <div v-if="form.hasPage" class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60">
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">起始頁 (P.)</label>
+                <input type="number" 
+                       v-model.number="form.startPage" 
+                       min="1" 
+                       required
+                       class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">結束頁 (單頁可不填)</label>
+                <input type="number" 
+                       v-model.number="form.endPage" 
+                       :min="form.startPage || 1"
+                       placeholder="同起始頁"
+                       class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              </div>
+            </div>
+          </div>
+
+          <!-- 送出按鈕 -->
+          <button type="submit" 
+                  class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>加入聯絡簿</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- 右側：作業列表與功能列 (7欄寬) -->
+      <section class="lg:col-span-7 space-y-4">
+        
+        <!-- 工具列：排序與數量統計 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex items-center justify-between gap-3">
+          <div class="text-sm font-bold text-slate-600 flex items-center gap-2 flex-wrap">
+            <i class="fa-solid fa-list-check text-indigo-600"></i>
+            <span class="text-red-600 text-xl font-extrabold">{{ selectedDate }}</span>
+            <span class="text-base">作業列表</span>
+            <span class="bg-indigo-50 text-indigo-700 font-extrabold px-2 py-0.5 rounded-md text-xs border border-indigo-100">
+              {{ sortedHomeworks.length }} 項
+            </span>
+          </div>
+
+          <!-- 排序選單與快捷按鈕 -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 font-medium shrink-0">排序:</span>
+            <select v-model="sortBy" class="bg-slate-50 border border-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-500 text-slate-700 cursor-pointer">
+              <option value="createdAt">建立時間</option>
+              <option value="page">頁數大小</option>
+            </select>
+
+            <button @click="sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'" 
+                    class="p-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600 text-xs transition"
+                    :title="sortOrder === 'asc' ? '升冪排序' : '降冪排序'">
+              <i :class="['fa-solid', sortOrder === 'asc' ? 'fa-arrow-up-short-wide' : 'fa-arrow-down-wide-short']"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 作業列表 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+          <!-- 無資料狀態 -->
+          <div v-if="sortedHomeworks.length === 0" 
+               class="p-8 text-center border-dashed border-slate-200">
+            <div class="w-12 h-12 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-3">
+              <i class="fa-regular fa-clipboard text-xl"></i>
+            </div>
+            <p class="text-slate-600 font-medium text-base">今日尚無新增作業項目</p>
+            <p class="text-slate-400 text-xs mt-1">您可以從左側表單輸入作業內容</p>
+          </div>
+
+          <!-- 作業卡片列表（全都包在同一個白色框框內，以細線分隔） -->
+          <transition-group name="fade">
+            <div v-for="(item, index) in sortedHomeworks" 
+                 :key="item.id"
+                 class="p-4 hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-3 group">
+              
+              <!-- 左側區塊：序號（已放大） -->
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-base flex items-center justify-center border border-indigo-100 shrink-0">
+                  {{ index + 1 }}
+                </span>
+              </div>
+
+              <!-- 中間區塊：作業名稱與頁數（已放大字體，保持單行） -->
+              <div class="flex-grow min-w-0 flex flex-row items-center gap-2.5 overflow-hidden">
+                <p class="text-slate-800 font-bold text-lg sm:text-xl truncate" :title="item.title">
+                  {{ item.title }}
+                </p>
+
+                <!-- 頁數標籤（已放大） -->
+                <span v-if="item.hasPage" 
+                      class="bg-amber-50 text-amber-700 border border-amber-200/80 px-2.5 py-0.5 rounded-lg text-sm sm:text-base font-bold inline-flex items-center gap-1.5 w-fit shrink-0">
+                  <i class="fa-solid fa-book-open text-xs"></i>
+                  <span>{{ formatPageText(item) }}</span>
+                </span>
+              </div>
+
+              <!-- 右側區塊：操作按鈕 -->
+              <div class="shrink-0 flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition">
+                <button @click="openEditModal(item)" 
+                        class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                        title="編輯">
+                  <i class="fa-solid fa-pen-to-square text-base"></i>
+                </button>
+                <button @click="deleteHomework(item.id)" 
+                        class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                        title="刪除">
+                  <i class="fa-solid fa-trash-can text-base"></i>
+                </button>
+              </div>
+
+            </div>
+          </transition-group>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- 編輯彈出視窗 (Modal) -->
+    <div v-if="editingItem" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-indigo-600"></i>
+          修改作業內容
+        </h3>
+
+        <div class="space-y-4">
+          <!-- 標題 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">作業說明</label>
+            <input type="text" v-model="editingItem.title" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+          </div>
+
+          <!-- 頁數 -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 mb-2">
+              <input type="checkbox" v-model="editingItem.hasPage" class="rounded text-indigo-600">
+              包含頁數
+            </label>
+            <div v-if="editingItem.hasPage" class="grid grid-cols-2 gap-2">
+              <input type="number" v-model.number="editingItem.startPage" placeholder="起始頁" class="px-2.5 py-1 text-sm border rounded-lg">
+              <input type="number" v-model.number="editingItem.endPage" placeholder="結束頁" class="px-2.5 py-1 text-sm border rounded-lg">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-100">
+          <button @click="editingItem = null" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+            取消
+          </button>
+          <button @click="saveEdit" class="px-4 py-2 text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 rounded-xl transition">
+            儲存變更
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 訊息提示 Toast -->
+    <transition name="fade">
+      <div v-if="toastMessage" 
+           class="fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 z-50">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span>{{ toastMessage }}</span>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        // --- 1. 核心狀態與日期控制 ---
+        const getTodayString = () => {
+          const d = new Date();
+          const year = d.getFullYear();
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          return `${year}-${month}-${day}`;
+        };
+
+        const selectedDate = ref(getTodayString());
+        const homeworks = ref([]);
+        const sortBy = ref('createdAt'); // createdAt | page
+        const sortOrder = ref('asc'); // asc | desc
+        const toastMessage = ref('');
+        const editingItem = ref(null);
+
+        // 快選片語狀態
+        const defaultPresets = ['國習', '數習', '甲本', '乙本', '國練', '數練', '心情小語'];
+        const titlePresets = ref([]);
+        const showAddPresetInput = ref(false);
+        const newPresetText = ref('');
+
+        // 新增作業表單狀態
+        const form = ref({
+          title: '',
+          hasPage: false,
+          startPage: 1,
+          endPage: null
+        });
+
+        // --- 2. 資料儲存與載入 (LocalStorage) ---
+        const loadHomeworks = () => {
+          const savedHw = localStorage.getItem('contact_book_homeworks');
+          if (savedHw) {
+            try {
+              homeworks.value = JSON.parse(savedHw);
+            } catch (e) {
+              homeworks.value = [];
+            }
+          } else {
+            // 預設清空作業列表
+            homeworks.value = [];
+          }
+
+          // 載入自訂快選標籤
+          const savedPresets = localStorage.getItem('contact_book_presets');
+          if (savedPresets) {
+            try {
+              titlePresets.value = JSON.parse(savedPresets);
+            } catch (e) {
+              titlePresets.value = defaultPresets;
+            }
+          } else {
+            titlePresets.value = [...defaultPresets];
+          }
+        };
+
+        const saveHomeworks = () => {
+          localStorage.setItem('contact_book_homeworks', JSON.stringify(homeworks.value));
+        };
+
+        const savePresets = () => {
+          localStorage.setItem('contact_book_presets', JSON.stringify(titlePresets.value));
+        };
+
+        watch(homeworks, saveHomeworks, { deep: true });
+        watch(titlePresets, savePresets, { deep: true });
+
+        // --- 3. 計算屬性 (Computed) ---
+        const dayOfWeekStr = computed(() => {
+          if (!selectedDate.value) return '';
+          const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+          const d = new Date(selectedDate.value);
+          return days[d.getDay()] || '';
+        });
+
+        const currentDateHomeworks = computed(() => {
+          return homeworks.value.filter(item => item.date === selectedDate.value);
+        });
+
+        const sortedHomeworks = computed(() => {
+          let list = [...currentDateHomeworks.value];
+
+          list.sort((a, b) => {
+            let res = 0;
+            if (sortBy.value === 'page') {
+              const pageA = a.hasPage ? (a.startPage || 0) : 0;
+              const pageB = b.hasPage ? (b.startPage || 0) : 0;
+              res = pageA - pageB;
+            } else {
+              // createdAt
+              res = a.createdAt - b.createdAt;
+            }
+            return sortOrder.value === 'asc' ? res : -res;
+          });
+
+          return list;
+        });
+
+        // --- 4. 操作動作 (Actions) ---
+        const addHomework = () => {
+          if (!form.value.title.trim()) return;
+
+          const newItem = {
+            id: 'hw-' + Date.now(),
+            date: selectedDate.value,
+            title: form.value.title.trim(),
+            hasPage: form.value.hasPage,
+            startPage: form.value.hasPage ? (form.value.startPage || 1) : null,
+            endPage: form.value.hasPage ? (form.value.endPage || form.value.startPage || 1) : null,
+            createdAt: Date.now()
+          };
+
+          homeworks.value.push(newItem);
+          showToast('已新增作業項目');
+
+          // 重置表單標題
+          form.value.title = '';
+        };
+
+        const deleteHomework = (id) => {
+          homeworks.value = homeworks.value.filter(i => i.id !== id);
+          showToast('已刪除該項作業');
+        };
+
+        const openEditModal = (item) => {
+          editingItem.value = JSON.parse(JSON.stringify(item));
+        };
+
+        const saveEdit = () => {
+          if (!editingItem.value) return;
+          const idx = homeworks.value.findIndex(i => i.id === editingItem.value.id);
+          if (idx !== -1) {
+            homeworks.value[idx] = { ...editingItem.value };
+            showToast('已更新作業內容');
+          }
+          editingItem.value = null;
+        };
+
+        const changeDate = (offsetDays) => {
+          const current = new Date(selectedDate.value);
+          current.setDate(current.getDate() + offsetDays);
+          const year = current.getFullYear();
+          const month = String(current.getMonth() + 1).padStart(2, '0');
+          const day = String(current.getDate()).padStart(2, '0');
+          selectedDate.value = `${year}-${month}-${day}`;
+        };
+
+        const setToToday = () => {
+          selectedDate.value = getTodayString();
+        };
+
+        const appendPreset = (preset) => {
+          if (!form.value.title.includes(preset)) {
+            form.value.title += (form.value.title ? ' ' : '') + preset;
+          }
+        };
+
+        const addCustomPreset = () => {
+          const val = newPresetText.value.trim();
+          if (!val) return;
+          if (titlePresets.value.includes(val)) {
+            showToast('該詞彙已存在');
+            return;
+          }
+          titlePresets.value.push(val);
+          newPresetText.value = '';
+          showToast('已新增快選詞彙');
+        };
+
+        const removePreset = (preset) => {
+          titlePresets.value = titlePresets.value.filter(p => p !== preset);
+          showToast('已移除快選詞彙');
+        };
+
+        const showToast = (msg) => {
+          toastMessage.value = msg;
+          setTimeout(() => {
+            toastMessage.value = '';
+          }, 2500);
+        };
+
+        // UI 輔助函式
+        const formatPageText = (item) => {
+          if (!item.hasPage) return '';
+          if (!item.endPage || item.startPage === item.endPage) {
+            return `P.${item.startPage}`;
+          }
+          return `P.${item.startPage} ~ ${item.endPage}`;
+        };
+
+        onMounted(() => {
+          loadHomeworks();
+        });
+
+        return {
+          selectedDate,
+          dayOfWeekStr,
+          homeworks,
+          sortedHomeworks,
+          sortBy,
+          sortOrder,
+          form,
+          titlePresets,
+          showAddPresetInput,
+          newPresetText,
+          toastMessage,
+          editingItem,
+          addHomework,
+          deleteHomework,
+          openEditModal,
+          saveEdit,
+          changeDate,
+          setToToday,
+          appendPreset,
+          addCustomPreset,
+          removePreset,
+          formatPageText
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
